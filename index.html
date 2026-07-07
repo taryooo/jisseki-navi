@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>実績指数ナビ</title>
+<meta name="description" content="回復期リハ主治医のための実績指数トラッカー（令和8年度改定準拠）">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="指数ナビ">
+<meta name="theme-color" content="#fbfcfb">
+<style>
+  :root{
+    --ground:#eef0ee;
+    --paper:#fbfcfb;
+    --card:#ffffff;
+    --ink:#1c2522;
+    --ink2:#5a6763;
+    --ink3:#8a9591;
+    --line:#e2e6e3;
+    --accent:#0e6a58;
+    --accent-deep:#0a5245;
+    --accent-soft:#e3efeb;
+    --good:#0e6a58;
+    --warn:#a06a12;
+    --warn-soft:#f6ecd9;
+    --crit:#a63d2c;
+    --crit-soft:#f7e6e1;
+    --info:#2f5d8a;
+    --info-soft:#e4edf5;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{height:100%}
+  body{
+    background:var(--paper);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;
+    color:var(--ink);
+    min-height:100%;
+    max-width:560px;margin:0 auto;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;-webkit-tap-highlight-color:transparent}
+  .screen{display:none;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 104px)}
+  .screen.active{display:block}
+  .apphead{padding:6px 4px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .apphead h2{font-size:24px;font-weight:700;letter-spacing:.01em}
+  .apphead .sub{font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums}
+  .headbtns{display:flex;gap:8px;align-items:center}
+  .addbtn{
+    display:flex;align-items:center;gap:5px;border:none;cursor:pointer;
+    background:var(--accent);color:#fff;font-size:13px;font-weight:600;
+    padding:9px 14px;border-radius:99px;
+  }
+  .addbtn:active{background:var(--accent-deep)}
+  .iconbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink2);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .iconbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+  /* summary strip */
+  .strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+  .strip.two{grid-template-columns:1fr 1fr}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .stat .k{font-size:10px;color:var(--ink3);letter-spacing:.06em;margin-bottom:4px}
+  .stat .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .stat .v small{font-size:11px;font-weight:500;color:var(--ink3);margin-left:2px}
+  .stat.hero{background:var(--accent);border-color:var(--accent)}
+  .stat.hero .k{color:#bcd9d0}
+  .stat.hero .v{color:#fff}
+  .stat.hero .v small{color:#bcd9d0}
+  .benchnote{font-size:10.5px;color:var(--ink3);margin:-6px 2px 14px;font-variant-numeric:tabular-nums}
+  .benchnote b{color:var(--ink2);font-weight:600}
+
+  /* patient cards */
+  .seclabel{font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--ink3);margin:14px 2px 8px}
+  .pcard{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:14px;margin-bottom:10px;cursor:pointer;width:100%;text-align:left;display:block;
+  }
+  .pcard:active{border-color:var(--accent)}
+  .row1{display:flex;align-items:center;gap:7px;margin-bottom:10px;flex-wrap:wrap}
+  .pid{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+  .chip{font-size:10px;font-weight:600;padding:3px 8px;border-radius:99px;letter-spacing:.03em;white-space:nowrap}
+  .chip.dx{background:var(--info-soft);color:var(--info)}
+  .chip.ok{background:var(--accent-soft);color:var(--accent)}
+  .chip.warn{background:var(--warn-soft);color:var(--warn)}
+  .chip.crit{background:var(--crit-soft);color:var(--crit)}
+  .chip.mute{background:#eef0ee;color:var(--ink3)}
+  .row2{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+  .meta{font-size:11px;color:var(--ink2);line-height:1.7;font-variant-numeric:tabular-nums}
+  .meta .dim{color:var(--ink3)}
+  .idx{text-align:right;flex-shrink:0}
+  .idx .n{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
+  .idx .lbl{font-size:9.5px;color:var(--ink3);margin-top:3px}
+  .idx.good .n{color:var(--good)}
+  .idx.warn .n{color:var(--warn)}
+  .idx.dim .n{color:var(--ink3)}
+  .stay{height:4px;border-radius:2px;background:#edf0ee;margin-top:10px;overflow:hidden}
+  .stay i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+  .stay i.w{background:var(--warn)}
+  .stay i.c{background:var(--crit)}
+
+  .empty{
+    text-align:center;padding:56px 24px;color:var(--ink3);font-size:13px;line-height:2;
+  }
+  .empty .bigbtn{
+    display:inline-flex;align-items:center;gap:6px;margin-top:16px;border:none;cursor:pointer;
+    background:var(--accent);color:#fff;font-size:15px;font-weight:600;padding:14px 26px;border-radius:16px;
+  }
+
+  /* detail */
+  .backrow{display:flex;align-items:center;gap:6px;padding:8px 0 10px;color:var(--accent);font-size:14px;font-weight:600;cursor:pointer;background:none;border:none}
+  .dethead{display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:0 2px;flex-wrap:wrap}
+  .dethead h2{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-right:2px}
+  .heroidx{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:18px 16px 16px;margin-bottom:12px;text-align:center;cursor:pointer;width:100%;
+  }
+  .heroidx .k{font-size:11px;color:var(--ink3);letter-spacing:.08em;margin-bottom:6px}
+  .heroidx .n{font-size:48px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.05}
+  .heroidx .n.dim{color:var(--ink3);font-size:24px;padding:12px 0}
+  .heroidx .cmp{font-size:11px;color:var(--ink2);margin-top:8px;font-variant-numeric:tabular-nums}
+  .heroidx .cmp b.up{color:var(--good);font-weight:600}
+  .heroidx .cmp b.down{color:var(--crit);font-weight:600}
+  .gauge{position:relative;height:6px;background:#edf0ee;border-radius:3px;margin:14px 6px 4px}
+  .gauge .fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7fb3a4,var(--accent));border-radius:3px;max-width:100%}
+  .gauge .tick{position:absolute;top:-4px;bottom:-4px;width:1.5px;background:var(--ink3)}
+  .gauge .tick.k48{background:var(--warn)}
+  .gaugelbl{display:flex;justify-content:space-between;font-size:9.5px;color:var(--ink3);margin:6px 8px 0;font-variant-numeric:tabular-nums}
+  .breakdown{
+    display:none;text-align:left;background:var(--paper);border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;margin-top:12px;font-size:12px;line-height:2.1;
+    color:var(--ink2);font-variant-numeric:tabular-nums;
+  }
+  .breakdown.open{display:block}
+  .breakdown b{color:var(--ink);font-weight:600}
+  .breakdown .frm{color:var(--accent);font-weight:600}
+  .tapnote{font-size:10px;color:var(--ink3);margin-top:8px}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .panel h3{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--ink2);margin-bottom:10px}
+  .kv{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:7px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .kv:last-child{border-bottom:none}
+  .kv .k{color:var(--ink2)}
+  .kv .v{font-weight:600;text-align:right}
+  .kv .v.good{color:var(--good)}
+  .kv .v.warn{color:var(--warn)}
+  .kv .v.crit{color:var(--crit)}
+  .fimgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .fimbox{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .fimbox .k{font-size:10px;color:var(--ink3);margin-bottom:4px}
+  .fimbox .v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  .fimbox .v small{font-size:11px;color:var(--good);font-weight:600;margin-left:4px}
+  .bonusrow{display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .bonusrow .name{font-size:12.5px;font-weight:600;flex:1}
+  .bonusrow .score{font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums;text-align:right}
+  .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .dot.g{background:var(--good)}
+  .dot.a{background:var(--warn)}
+  .dot.n{background:#cdd4d0}
+  .panelnote{font-size:10.5px;color:var(--ink3);line-height:1.8;margin-top:8px}
+  .chart svg{width:100%;height:auto;display:block}
+
+  .btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 8px}
+  .btn{
+    font-size:14px;font-weight:600;border-radius:14px;padding:14px 6px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;
+  }
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:active{background:var(--accent-deep)}
+  .btn.danger{color:var(--crit)}
+  .btn.full{width:100%;display:block}
+  .linkbtn{background:none;border:none;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;padding:10px 4px}
+  .linkbtn.danger{color:var(--crit)}
+
+  /* forms */
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:11px;font-weight:600;color:var(--ink2);margin-bottom:6px;letter-spacing:.04em}
+  .field label small{font-weight:500;color:var(--ink3);margin-left:4px}
+  .field input,.field select,.field textarea{
+    width:100%;font-family:inherit;font-size:16px;font-variant-numeric:tabular-nums;
+    padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);
+    appearance:none;-webkit-appearance:none;
+  }
+  .field textarea{resize:vertical;min-height:64px}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+  .field .hint{font-size:10.5px;color:var(--ink3);margin-top:5px;line-height:1.7}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .formsec{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--ink3);margin:20px 2px 10px}
+  .err{color:var(--crit);font-size:12px;font-weight:600;margin:8px 2px;display:none}
+  .err.show{display:block}
+
+  .switchrow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:8px}
+  .switchrow .t{font-size:13px;font-weight:600}
+  .switchrow .d{font-size:10.5px;color:var(--ink3);margin-top:2px;line-height:1.6}
+  .sw{width:46px;height:28px;border-radius:14px;background:#d8ddda;position:relative;cursor:pointer;border:none;flex-shrink:0;transition:background .15s}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+  .sw.on{background:var(--accent)}
+  .sw.on::after{left:20px}
+
+  /* calculator */
+  .calcout{background:var(--ink);border-radius:18px;padding:18px;margin-top:6px;color:#fff;cursor:pointer;width:100%;text-align:center;border:none}
+  .calcout .k{font-size:11px;color:#9fb0aa;letter-spacing:.08em;margin-bottom:4px}
+  .calcout .n{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+  .calcout .rows{display:flex;justify-content:center;gap:18px;margin-top:10px;font-size:11px;color:#9fb0aa;font-variant-numeric:tabular-nums}
+  .calcout .rows b{color:#fff;font-weight:600}
+  .calcout .breakdown{background:#28332f;border-color:#3a4642;color:#c3cdc9}
+  .calcout .breakdown b{color:#fff}
+  .calcout .breakdown .frm{color:#8fd4c2}
+  .calcout .tapnote{color:#7f918b}
+
+  /* records */
+  .avgline{display:flex;justify-content:space-between;align-items:baseline;padding:6px 4px 8px}
+  .avgline .t{font-size:12px;font-weight:700;color:var(--ink2)}
+  .avgline .a{font-size:13px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+  .rrow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;font-variant-numeric:tabular-nums;cursor:pointer;width:100%;text-align:left}
+  .rrow .rid{font-size:13px;font-weight:700;min-width:44px}
+  .rrow .rmeta{flex:1;font-size:11px;color:var(--ink2);line-height:1.6}
+  .rrow .ridx{font-size:20px;font-weight:700;color:var(--accent)}
+  .rrow .ridx.low{color:var(--warn)}
+
+  /* settings + misc */
+  .verline{text-align:center;font-size:10px;color:var(--ink3);padding:20px 0 4px;line-height:1.8}
+  dialog{
+    border:none;border-radius:20px;padding:22px 20px;width:min(92vw,380px);
+    background:var(--card);color:var(--ink);
+  }
+  dialog::backdrop{background:rgba(28,37,34,.45)}
+  dialog h3{font-size:16px;font-weight:700;margin-bottom:8px}
+  dialog p{font-size:13px;color:var(--ink2);line-height:1.8;margin-bottom:16px}
+  .toast{
+    position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%) translateY(8px);
+    background:var(--ink);color:#fff;font-size:13px;font-weight:600;padding:10px 18px;border-radius:99px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;z-index:60;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* tab bar */
+  .tabbar{
+    position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;
+    background:color-mix(in srgb, var(--paper) 90%, transparent);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+    display:flex;padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);z-index:50;
+  }
+  .tab{flex:1;border:none;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--ink3);font-weight:600;padding-top:6px}
+  .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tab.on{color:var(--accent)}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ 患者一覧 ============ -->
+<section class="screen" id="scr-home">
+  <div class="apphead">
+    <div>
+      <h2>担当患者</h2>
+      <div class="sub" id="home-date"></div>
+    </div>
+    <div class="headbtns">
+      <button class="iconbtn" onclick="go('settings')" aria-label="設定">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></svg>
+      </button>
+      <button class="addbtn" onclick="openForm()">＋ 入棟</button>
+    </div>
+  </div>
+  <div id="home-body"></div>
+</section>
+
+<!-- ============ 患者詳細 ============ -->
+<section class="screen" id="scr-detail"><div id="detail-body"></div></section>
+
+<!-- ============ 入棟登録 / 編集 ============ -->
+<section class="screen" id="scr-form"><div id="form-body"></div></section>
+
+<!-- ============ 退院確定 / FIM更新 ============ -->
+<section class="screen" id="scr-event"><div id="event-body"></div></section>
+
+<!-- ============ 簡易計算 ============ -->
+<section class="screen" id="scr-calc">
+  <div class="apphead"><h2>簡易計算</h2><span class="sub">患者登録なしで試算</span></div>
+  <div class="frow">
+    <div class="field"><label>入棟時 運動FIM</label><input type="number" id="c-in" value="40" inputmode="numeric" min="13" max="91"></div>
+    <div class="field"><label>退棟時 運動FIM</label><input type="number" id="c-out" value="65" inputmode="numeric" min="13" max="91"></div>
+  </div>
+  <div class="frow">
+    <div class="field"><label>在棟日数</label><input type="number" id="c-days" value="60" inputmode="numeric" min="1"></div>
+    <div class="field"><label>算定上限日数</label>
+      <select id="c-max">
+        <option value="60">60日</option>
+        <option value="90">90日</option>
+        <option value="150" selected>150日</option>
+        <option value="180">180日</option>
+      </select>
+    </div>
+  </div>
+  <div class="switchrow">
+    <div><div class="t">移動（歩行・車椅子）加点</div><div class="d">入棟時5点以下 → 退棟時6点以上で +1</div></div>
+    <button class="sw" id="sw-walk" role="switch" aria-checked="false" aria-label="移動加点" onclick="toggleSw(this)"></button>
+  </div>
+  <div class="switchrow">
+    <div><div class="t">トイレ動作 加点</div><div class="d">入棟時5点以下 → 退棟時6点以上で +1</div></div>
+    <button class="sw" id="sw-toilet" role="switch" aria-checked="false" aria-label="トイレ動作加点" onclick="toggleSw(this)"></button>
+  </div>
+  <button class="calcout" onclick="toggleCalcBreakdown()">
+    <div class="k">実績指数</div>
+    <div class="n" id="c-result">–</div>
+    <div class="rows">
+      <span>FIM利得 <b id="c-gain">–</b></span>
+      <span id="c-bench">基準42 <b id="c-diff">–</b></span>
+    </div>
+    <div class="breakdown" id="c-breakdown"></div>
+    <div class="tapnote" id="c-tapnote">タップで計算の中身をみる</div>
+  </button>
+</section>
+
+<!-- ============ 症例記録 ============ -->
+<section class="screen" id="scr-records">
+  <div class="apphead"><h2>症例記録</h2><span class="sub" id="rec-count"></span></div>
+  <div id="rec-body"></div>
+</section>
+
+<!-- ============ 設定 ============ -->
+<section class="screen" id="scr-settings">
+  <button class="backrow" onclick="go('home')">‹ 担当患者</button>
+  <div class="apphead" style="padding-top:0"><h2>設定</h2></div>
+
+  <div class="panel">
+    <h3>基準値の表示</h3>
+    <div class="field" style="margin-bottom:4px">
+      <label>自病棟の入院料区分</label>
+      <select id="set-nyuin" onchange="saveSettings()">
+        <option value="1">入院料1（基準42・強化体制48）</option>
+        <option value="2">入院料2（基準32）</option>
+        <option value="3">入院料3（基準37）</option>
+        <option value="4">入院料4（基準32）</option>
+      </select>
+      <div class="hint">令和8年度改定の基準値。一覧・詳細・計算の比較ラインに使います。</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>データ</h3>
+    <button class="btn full" onclick="exportJSON()" style="margin-bottom:8px">バックアップを書き出す（JSON）</button>
+    <button class="btn full" onclick="document.getElementById('import-file').click()" style="margin-bottom:8px">バックアップを読み込む</button>
+    <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importJSON(this)">
+    <button class="btn full" onclick="exportCSV()">症例記録をCSVで書き出す</button>
+    <div class="panelnote">データはこの端末のブラウザ内にのみ保存されます。機種変更・ブラウザ変更の前にバックアップを書き出してください。CSVにはIDを含みません。</div>
+  </div>
+
+  <div class="panel">
+    <h3>このアプリについて</h3>
+    <div class="panelnote" style="margin-top:0">
+      実績指数ナビ — 回復期リハ主治医のための実績指数トラッカー。令和8年度診療報酬改定準拠（基準値42/37/32、強化体制加算48、移動・トイレ動作の利得加点、除外要件の見直し・除外枠20%）。<br>
+      指数・除外判定は主治医の目安であり、施設基準上の算定は病棟全体の集計・運用によります。患者氏名は入力しない運用を前提としています。
+    </div>
+  </div>
+
+  <div class="panel" style="border-color:var(--crit-soft)">
+    <h3 style="color:var(--crit)">危険な操作</h3>
+    <button class="btn full danger" onclick="confirmWipe()">すべてのデータを削除</button>
+  </div>
+  <div class="verline">実績指数ナビ v1.0.0</div>
+</section>
+
+<!-- ============ tab bar ============ -->
+<nav class="tabbar">
+  <button class="tab on" id="tab-home" onclick="go('home')">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>患者
+  </button>
+  <button class="tab" id="tab-calc" onclick="go('calc')">
+    <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg>計算
+  </button>
+  <button class="tab" id="tab-records" onclick="go('records')">
+    <svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>記録
+  </button>
+</nav>
+
+<dialog id="dlg">
+  <h3 id="dlg-title"></h3>
+  <p id="dlg-msg"></p>
+  <div class="btnrow" style="margin:0">
+    <button class="btn" onclick="dlgClose(false)">やめる</button>
+    <button class="btn primary" id="dlg-ok" onclick="dlgClose(true)">実行</button>
+  </div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ================= data layer ================= */
+const STORE_KEY = 'jisseki-navi:v1';
+const BENCH = {1:{base:42,kyoka:48},2:{base:32},3:{base:37},4:{base:32}};
+const DX_PRESET = {'脳血管系':150,'運動器':90,'廃用症候群':90,'その他':90};
+
+let db = load();
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ const d = JSON.parse(raw); if(d && Array.isArray(d.patients)) return d; }
+  }catch(e){}
+  return {patients:[], settings:{nyuin:'1'}, ver:1};
+}
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
+function uid(){ return 'p' + Math.random().toString(36).slice(2,10) + '-' + performance.now().toString(36).replace('.',''); }
+
+/* ================= calc core (令和8年度) ================= */
+function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function daysInclusive(a,b){ return Math.round((new Date(b) - new Date(a))/86400000) + 1; }
+function fmtDate(s){ if(!s) return '—'; const [y,m,d]=s.split('-'); return `${m}/${d}`; }
+function fmtDateFull(s){ if(!s) return '—'; const [y,m,d]=s.split('-'); return `${y}年${+m}月${+d}日`; }
+
+function latestFim(p){
+  if(p.status==='discharged' && p.dis) return {motor:p.dis.motor, walk:p.dis.walk, toilet:p.dis.toilet, date:p.dis.date, src:'退院時'};
+  if(p.updates && p.updates.length){ const u=p.updates[p.updates.length-1]; return {motor:u.motor, walk:u.walk, toilet:u.toilet, date:u.date, src:'更新'}; }
+  return {motor:p.fimIn.motor, walk:p.fimIn.walk, toilet:p.fimIn.toilet, date:p.admitDate, src:'入棟時'};
+}
+function bonusOf(p, cur){
+  const walk = (p.fimIn.walk<=5 && cur.walk>=6) ? 1 : 0;
+  const toilet = (p.fimIn.toilet<=5 && cur.toilet>=6) ? 1 : 0;
+  return {walk, toilet, total:walk+toilet};
+}
+function calcIndex(gain, days, maxDays){
+  if(!days || !maxDays) return null;
+  return gain / (days / maxDays);
+}
+function indexNow(p, asOf){
+  const cur = latestFim(p);
+  const b = bonusOf(p, cur);
+  const endDate = p.status==='discharged' ? p.dis.date : (asOf || today());
+  const days = Math.max(1, daysInclusive(p.admitDate, endDate));
+  const gain = (cur.motor - p.fimIn.motor) + b.total;
+  return {idx:calcIndex(gain, days, p.maxDays), gain, rawGain:cur.motor-p.fimIn.motor, bonus:b, days, cur};
+}
+/* 除外候補（R8）：運動FIM≤20（1日平均6単位超は不可）／運動FIM≥76／認知FIM≤14 */
+function exclusionFlags(p){
+  const f = [];
+  if(p.fimIn.motor <= 20) f.push('入棟時運動FIM20点以下（1日平均6単位超の実施例は除外不可）');
+  if(p.fimIn.motor >= 76) f.push('入棟時運動FIM76点以上');
+  if(p.fimIn.cog <= 14) f.push('入棟時認知FIM14点以下');
+  return f;
+}
+/* 頭打ち判定：直近の記録2点間で利得+1以下（14日以上あいだが空いている場合のみ） */
+function plateau(p){
+  const pts = [{date:p.admitDate, motor:p.fimIn.motor}, ...(p.updates||[]).map(u=>({date:u.date,motor:u.motor}))];
+  if(pts.length < 2) return false;
+  const a = pts[pts.length-2], b = pts[pts.length-1];
+  return (b.motor - a.motor) <= 1 && daysInclusive(a.date, b.date) >= 14;
+}
+function benchBase(){ return BENCH[db.settings.nyuin||'1'].base; }
+function benchKyoka(){ return BENCH[db.settings.nyuin||'1'].kyoka || null; }
+
+/* ================= navigation ================= */
+let currentPid = null;
+function go(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('scr-'+name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  const tabmap = {home:'tab-home', detail:'tab-home', form:'tab-home', event:'tab-home', settings:'tab-home', calc:'tab-calc', records:'tab-records'};
+  const t = document.getElementById(tabmap[name]); if(t) t.classList.add('on');
+  if(name==='home') renderHome();
+  if(name==='records') renderRecords();
+  if(name==='settings') document.getElementById('set-nyuin').value = db.settings.nyuin||'1';
+  window.scrollTo(0,0);
+}
+
+/* ================= home ================= */
+function statusChips(p){
+  const chips = [];
+  const ex = exclusionFlags(p);
+  if(ex.length) chips.push('<span class="chip crit">除外候補</span>');
+  if(p.excluded) chips.push('<span class="chip mute">除外扱い</span>');
+  if(plateau(p)) chips.push('<span class="chip warn">利得 頭打ち</span>');
+  const r = indexNow(p);
+  const remain = p.maxDays - r.days;
+  if(remain <= 14 && remain >= 0) chips.push('<span class="chip warn">上限まで'+remain+'日</span>');
+  if(remain < 0) chips.push('<span class="chip crit">上限超過</span>');
+  if(!chips.length) chips.push('<span class="chip ok">順調</span>');
+  return chips.join('');
+}
+function needsAttention(p){
+  const r = indexNow(p);
+  return exclusionFlags(p).length>0 || plateau(p) || (p.maxDays - r.days) <= 14;
+}
+function pcardHTML(p){
+  const r = indexNow(p);
+  const base = benchBase();
+  const hasUpdate = (p.updates||[]).length > 0;
+  const idxCls = r.idx===null||!hasUpdate ? 'dim' : (r.idx >= base ? 'good' : 'warn');
+  const idxStr = hasUpdate ? r.idx.toFixed(1) : '—';
+  const ratio = Math.min(100, Math.round(r.days / p.maxDays * 100));
+  const barCls = ratio>=90?'c':(ratio>=70?'w':'');
+  const fimLine = hasUpdate
+    ? `運動FIM ${p.fimIn.motor} → ${r.cur.motor} <span class="dim">（${fmtDate(r.cur.date)}時点）</span>`
+    : `運動FIM ${p.fimIn.motor}・認知 ${p.fimIn.cog} <span class="dim">（入棟時のみ）</span>`;
+  return `<button class="pcard" onclick="openDetail('${p.pid}')">
+    <div class="row1"><span class="pid">${esc(p.id)}</span><span class="chip dx">${esc(p.dx)}</span>${statusChips(p)}</div>
+    <div class="row2">
+      <div class="meta">在棟 ${r.days}日 <span class="dim">/ ${p.maxDays}日</span><br>${fimLine}</div>
+      <div class="idx ${idxCls}"><div class="n">${idxStr}</div><div class="lbl">今退院した場合</div></div>
+    </div>
+    <div class="stay"><i class="${barCls}" style="width:${ratio}%"></i></div>
+  </button>`;
+}
+function renderHome(){
+  const el = document.getElementById('home-body');
+  const d = new Date();
+  document.getElementById('home-date').textContent = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）`;
+  const active = db.patients.filter(p=>p.status==='active');
+  const done = db.patients.filter(p=>p.status==='discharged');
+  if(!active.length && !done.length){
+    el.innerHTML = `<div class="empty">まだ患者が登録されていません。<br>入棟時のFIMと算定上限を登録すると、<br>「今退院した場合の指数」を追跡できます。
+      <br><button class="bigbtn" onclick="openForm()">＋ 最初の患者を登録</button></div>`;
+    return;
+  }
+  const base = benchBase(), kyoka = benchKyoka();
+  const agg = wardAggregate(done);
+  const exCand = active.filter(p=>exclusionFlags(p).length>0).length;
+  let html = `<div class="strip">
+    <div class="stat hero"><div class="k">自分の通算指数</div><div class="v">${agg.n? agg.ward.toFixed(1) : '—'}</div></div>
+    <div class="stat"><div class="k">在棟中</div><div class="v">${active.length}<small>名</small></div></div>
+    <div class="stat"><div class="k">除外候補</div><div class="v">${exCand}<small>名</small></div></div>
+  </div>
+  <div class="benchnote">基準：入院料${db.settings.nyuin||'1'} <b>${base}</b>${kyoka?` ／ 強化体制加算 <b>${kyoka}</b>`:''}（令和8年度）・通算は確定${agg.n}例の病棟式</div>`;
+  const attention = active.filter(needsAttention);
+  const smooth = active.filter(p=>!needsAttention(p));
+  if(attention.length){ html += `<div class="seclabel">要確認</div>` + attention.map(pcardHTML).join(''); }
+  if(smooth.length){ html += `<div class="seclabel">経過中</div>` + smooth.map(pcardHTML).join(''); }
+  if(!active.length){ html += `<div class="empty">在棟中の患者はいません。<br><button class="bigbtn" onclick="openForm()">＋ 入棟を登録</button></div>`; }
+  el.innerHTML = html;
+}
+
+/* ================= detail ================= */
+function findP(pid){ return db.patients.find(p=>p.pid===pid); }
+function openDetail(pid){ currentPid = pid; renderDetail(); go('detail'); }
+function bdHTML(inMotor, outMotor, bonus, days, maxDays){
+  const raw = outMotor - inMotor;
+  const gain = raw + bonus;
+  const ratio = days/maxDays;
+  const idx = calcIndex(gain, days, maxDays);
+  return `
+    ① FIM運動利得 = ${outMotor} − ${inMotor} = <b>${raw}</b>${bonus?`<br>② 改定加点 = <b>+${bonus}</b>（移動・トイレ動作）→ 利得 <b>${gain}</b>`:`<br>② 改定加点 = <b>0</b> → 利得 <b>${gain}</b>`}
+    <br>③ 在棟割合 = ${days}日 ÷ 上限${maxDays}日 = <b>${ratio.toFixed(3)}</b>
+    <br><span class="frm">実績指数 = ${gain} ÷ ${ratio.toFixed(3)} = ${idx===null?'—':idx.toFixed(1)}</span>`;
+}
+function renderDetail(){
+  const p = findP(currentPid);
+  if(!p){ go('home'); return; }
+  const r = indexNow(p);
+  const base = benchBase(), kyoka = benchKyoka();
+  const hasUpdate = (p.updates||[]).length>0 || p.status==='discharged';
+  const b = r.bonus;
+  const ex = exclusionFlags(p);
+  const isDis = p.status==='discharged';
+
+  /* hero */
+  let hero;
+  if(hasUpdate || isDis){
+    const diff = r.idx - base;
+    const gmax = Math.max(70, Math.ceil(r.idx/10)*10);
+    const fillW = Math.max(0, Math.min(100, r.idx/gmax*100));
+    hero = `<button class="heroidx" onclick="toggleEl('det-breakdown','det-tapnote')">
+      <div class="k">${isDis? '確定した実績指数' : '今日退院した場合の実績指数'}</div>
+      <div class="n">${r.idx.toFixed(1)}</div>
+      <div class="cmp">基準${base} <b class="${diff>=0?'up':'down'}">${diff>=0?'+':''}${diff.toFixed(1)}</b>${kyoka? ` ／ 強化体制${kyoka} ${r.idx>=kyoka? '<b class="up">達成</b>' : `まで ${(kyoka-r.idx).toFixed(1)}`}`:''}</div>
+      <div class="gauge"><div class="fill" style="width:${fillW}%"></div>
+        <div class="tick" style="left:${base/gmax*100}%"></div>
+        ${kyoka?`<div class="tick k48" style="left:${kyoka/gmax*100}%"></div>`:''}
+      </div>
+      <div class="gaugelbl"><span>0</span><span>${base}</span>${kyoka?`<span>${kyoka}</span>`:''}<span>${gmax}</span></div>
+      <div class="breakdown" id="det-breakdown">${bdHTML(p.fimIn.motor, r.cur.motor, b.total, r.days, p.maxDays)}</div>
+      <div class="tapnote" id="det-tapnote">タップで計算の中身をみる</div>
+    </button>`;
+  }else{
+    hero = `<div class="heroidx" style="cursor:default">
+      <div class="k">今日退院した場合の実績指数</div>
+      <div class="n dim">FIM更新待ち</div>
+      <div class="cmp">在棟中のFIMを一度更新すると指数が表示されます</div>
+    </div>`;
+  }
+
+  /* discharge timing (active only) */
+  let timing = '';
+  if(!isDis && hasUpdate){
+    const idx0 = r.idx;
+    const days14 = r.days + 14;
+    const idxFlat = calcIndex(r.gain, days14, p.maxDays);
+    const idxPlus3 = calcIndex(r.gain + 3, days14, p.maxDays);
+    timing = `<div class="panel"><h3>退院タイミングの目安</h3>
+      <div class="kv"><span class="k">今日退院</span><span class="v ${idx0>=base?'good':'warn'}">${idx0.toFixed(1)}</span></div>
+      <div class="kv"><span class="k">2週後・利得そのまま</span><span class="v ${idxFlat>=base?'':'crit'}">${idxFlat.toFixed(1)}${idxFlat<base?'（基準割れ）':''}</span></div>
+      <div class="kv"><span class="k">2週後・あと+3改善</span><span class="v ${idxPlus3>=base?'good':''}">${idxPlus3.toFixed(1)}</span></div>
+    </div>`;
+  }
+
+  /* bonus panel */
+  const bonusRow = (name, inV, curV, got, reachable) => {
+    const dotCls = got ? 'g' : (reachable ? 'a' : 'n');
+    let note;
+    if(got) note = `${inV} → ${curV}　+1点 加点済み`;
+    else if(reachable) note = `${inV} → ${curV}　6点で加点（あと${6-curV}点）`;
+    else note = `${inV}点 ${inV>5?'（入棟時6点以上・対象外）':`→ ${curV}`}`;
+    return `<div class="bonusrow"><span class="dot ${dotCls}"></span><span class="name">${name}</span><span class="score">${note}</span></div>`;
+  };
+  const walkReach = p.fimIn.walk<=5 && r.cur.walk<6;
+  const toiletReach = p.fimIn.toilet<=5 && r.cur.toilet<6;
+  let bonusExtra = '';
+  if(!isDis && (walkReach || toiletReach)){
+    const potential = calcIndex(r.gain + (walkReach?1:0) + (toiletReach?1:0) + ((walkReach?6-r.cur.walk:0)+(toiletReach?6-r.cur.toilet:0)), r.days, p.maxDays);
+    bonusExtra = `<div class="panelnote">残りの項目が6点に届くと、項目点の上昇と加点をあわせて指数は ${potential.toFixed(1)} 前後まで動きます。</div>`;
+  }
+  const bonusPanel = `<div class="panel"><h3>加点項目（令和8年度改定）</h3>
+    ${bonusRow('移動（歩行・車椅子）', p.fimIn.walk, r.cur.walk, b.walk===1, walkReach)}
+    ${bonusRow('トイレ動作', p.fimIn.toilet, r.cur.toilet, b.toilet===1, toiletReach)}
+    <div class="panelnote">入棟時5点以下 → 退棟時6点以上で、FIM運動利得に各+1点。</div>${bonusExtra}
+  </div>`;
+
+  /* exclusion panel */
+  let exPanel = '';
+  if(ex.length || p.excluded){
+    exPanel = `<div class="panel"><h3>除外の検討</h3>
+      ${ex.map(t=>`<div class="kv"><span class="k" style="line-height:1.6">${t}</span><span class="v crit">該当</span></div>`).join('')}
+      ${!ex.length?'<div class="panelnote" style="margin-top:0">現在の除外要件（運動FIM≤20／≥76、認知FIM≤14）には該当しません。</div>':''}
+      <div class="switchrow" style="margin-top:10px;margin-bottom:0">
+        <div><div class="t">この症例を除外扱いにする</div><div class="d">自分の通算集計で「除外後」に反映します</div></div>
+        <button class="sw ${p.excluded?'on':''}" role="switch" aria-checked="${!!p.excluded}" onclick="toggleExcluded('${p.pid}', this)"></button>
+      </div>
+      <div class="panelnote">除外枠は病棟入棟患者の20%以内（令和8年度・従来30%から縮小）。最終判断は病棟全体の集計との突き合わせが必要です。</div>
+    </div>`;
+  }
+
+  /* FIM history + chart */
+  const pts = [{date:p.admitDate, motor:p.fimIn.motor, label:'入棟'}, ...(p.updates||[]).map(u=>({date:u.date,motor:u.motor,label:''}))];
+  if(isDis) pts.push({date:p.dis.date, motor:p.dis.motor, label:'退院'});
+  let chart = '';
+  if(pts.length >= 2){
+    const t0 = new Date(pts[0].date).getTime(), t1 = new Date(pts[pts.length-1].date).getTime();
+    const span = Math.max(1, t1-t0);
+    const vmin = Math.min(...pts.map(q=>q.motor)), vmax = Math.max(...pts.map(q=>q.motor));
+    const vspan = Math.max(6, vmax-vmin);
+    const X = t => 14 + (t-t0)/span * 292;
+    const Y = v => 88 - (v - vmin)/vspan * 72;
+    const path = pts.map((q,i)=>`${i?'L':'M'}${X(new Date(q.date).getTime()).toFixed(1)},${Y(q.motor).toFixed(1)}`).join(' ');
+    const last = pts[pts.length-1];
+    chart = `<div class="chart"><svg viewBox="0 0 320 112" role="img" aria-label="運動FIMの推移">
+      <line x1="0" y1="92" x2="320" y2="92" stroke="#e2e6e3"/>
+      <path d="${path} L${X(t1).toFixed(1)},92 L${X(t0).toFixed(1)},92 Z" fill="#0e6a58" opacity="0.08"/>
+      <path d="${path}" fill="none" stroke="#0e6a58" stroke-width="2"/>
+      ${pts.map(q=>`<circle cx="${X(new Date(q.date).getTime()).toFixed(1)}" cy="${Y(q.motor).toFixed(1)}" r="3" fill="#0e6a58"/>`).join('')}
+      <text x="14" y="106" font-size="9" fill="#8a9591">${fmtDate(pts[0].date)} 入棟</text>
+      <text x="306" y="106" font-size="9" fill="#8a9591" text-anchor="end">${fmtDate(last.date)}${isDis?' 退院':''}</text>
+      <text x="${Math.min(300,X(t1)).toFixed(1)}" y="${(Y(last.motor)-8).toFixed(1)}" font-size="10" font-weight="700" fill="#0e6a58" text-anchor="end">${last.motor}</text>
+    </svg></div>`;
+  }
+  const fimPanel = `<div class="panel"><h3>FIM経過</h3>
+    <div class="fimgrid" style="margin-bottom:10px">
+      <div class="fimbox"><div class="k">運動FIM（入棟 → ${isDis?'退院':'現在'}）</div><div class="v">${p.fimIn.motor} → ${r.cur.motor}<small>${r.rawGain>=0?'+':''}${r.rawGain}</small></div></div>
+      <div class="fimbox"><div class="k">認知FIM（入棟時）</div><div class="v">${p.fimIn.cog}</div></div>
+    </div>${chart}
+    ${(p.updates||[]).length?`<div class="panelnote">更新履歴：${p.updates.map(u=>`${fmtDate(u.date)} 運動${u.motor}`).join(' ／ ')}</div>`:''}
+  </div>`;
+
+  /* info panel */
+  const info = `<div class="panel"><h3>入棟情報</h3>
+    <div class="kv"><span class="k">疾患区分</span><span class="v">${esc(p.dx)}</span></div>
+    <div class="kv"><span class="k">入棟日</span><span class="v">${fmtDateFull(p.admitDate)}（在棟${r.days}日）</span></div>
+    <div class="kv"><span class="k">算定上限</span><span class="v">${p.maxDays}日（残り${Math.max(0,p.maxDays-r.days)}日）</span></div>
+    ${isDis?`<div class="kv"><span class="k">退院日</span><span class="v">${fmtDateFull(p.dis.date)}</span></div>`:''}
+    ${p.memo?`<div class="kv"><span class="k">メモ</span><span class="v" style="font-weight:400;max-width:60%">${esc(p.memo)}</span></div>`:''}
+  </div>`;
+
+  const actions = isDis
+    ? `<div class="btnrow"><button class="btn" onclick="openForm('${p.pid}')">入力を修正</button><button class="btn" onclick="undoDischarge('${p.pid}')">退院を取り消す</button></div>
+       <button class="linkbtn danger full" style="width:100%" onclick="confirmDelete('${p.pid}')">この症例を削除</button>`
+    : `<div class="btnrow"><button class="btn" onclick="openEvent('${p.pid}','update')">FIMを更新</button><button class="btn primary" onclick="openEvent('${p.pid}','discharge')">退院を確定</button></div>
+       <div class="btnrow" style="margin-top:0"><button class="btn" onclick="openForm('${p.pid}')">入棟情報を編集</button><button class="btn danger" onclick="confirmDelete('${p.pid}')">削除</button></div>`;
+
+  document.getElementById('detail-body').innerHTML = `
+    <button class="backrow" onclick="go('${isDis?'records':'home'}')">‹ ${isDis?'症例記録':'担当患者'}</button>
+    <div class="dethead"><h2>${esc(p.id)}</h2><span class="chip dx">${esc(p.dx)}</span>${isDis?'<span class="chip mute">退院済み</span>':statusChips(p)}</div>
+    ${hero}${timing}${bonusPanel}${exPanel}${fimPanel}${info}${actions}`;
+}
+function toggleEl(bd, note){
+  const b = document.getElementById(bd);
+  b.classList.toggle('open');
+  document.getElementById(note).textContent = b.classList.contains('open') ? 'タップで閉じる' : 'タップで計算の中身をみる';
+}
+function toggleExcluded(pid, el){
+  event.stopPropagation();
+  const p = findP(pid); p.excluded = !p.excluded; save();
+  el.classList.toggle('on', p.excluded);
+  el.setAttribute('aria-checked', p.excluded);
+  toast(p.excluded ? '除外扱いにしました' : '除外扱いを解除しました');
+}
+
+/* ================= form (new / edit) ================= */
+function openForm(pid){
+  const p = pid ? findP(pid) : null;
+  const isEdit = !!p;
+  const v = k => p ? p[k] : '';
+  const f = k => p ? p.fimIn[k] : '';
+  document.getElementById('form-body').innerHTML = `
+    <button class="backrow" onclick="go('${isEdit?'detail':'home'}')">‹ ${isEdit?'もどる':'担当患者'}</button>
+    <div class="apphead" style="padding-top:0"><h2>${isEdit?'入棟情報の編集':'新規入棟'}</h2></div>
+    <div class="field"><label>管理ID <small>氏名は入力しない</small></label>
+      <input type="text" id="f-id" value="${esc(v('id'))}" placeholder="例：A-12（病棟-通し番号など）" maxlength="20"></div>
+    <div class="frow">
+      <div class="field"><label>疾患区分</label>
+        <select id="f-dx" onchange="dxChanged()">
+          ${Object.keys(DX_PRESET).map(k=>`<option ${p&&p.dx===k?'selected':''}>${k}</option>`).join('')}
+        </select></div>
+      <div class="field"><label>算定上限日数</label>
+        <select id="f-max">
+          ${[60,90,150,180].map(d=>`<option value="${d}" ${p&&p.maxDays===d?'selected':''}>${d}日</option>`).join('')}
+        </select></div>
+    </div>
+    <div class="field"><label>入棟日</label><input type="date" id="f-admit" value="${v('admitDate')||today()}"></div>
+    <div class="formsec">入棟時 FIM</div>
+    <div class="frow">
+      <div class="field"><label>運動項目 合計 <small>13–91</small></label><input type="number" id="f-motor" inputmode="numeric" min="13" max="91" value="${f('motor')}"></div>
+      <div class="field"><label>認知項目 合計 <small>5–35</small></label><input type="number" id="f-cog" inputmode="numeric" min="5" max="35" value="${f('cog')}"></div>
+    </div>
+    <div class="frow">
+      <div class="field"><label>うち 移動（歩行・車椅子） <small>1–7</small></label><input type="number" id="f-walk" inputmode="numeric" min="1" max="7" value="${f('walk')}"></div>
+      <div class="field"><label>うち トイレ動作 <small>1–7</small></label><input type="number" id="f-toilet" inputmode="numeric" min="1" max="7" value="${f('toilet')}"></div>
+    </div>
+    <div class="field" style="margin-top:-4px"><div class="hint">移動・トイレ動作は令和8年度改定の加点判定（入棟時5点以下→退棟時6点以上で利得+1）に使います。</div></div>
+    <div class="field"><label>メモ <small>任意</small></label><textarea id="f-memo" placeholder="病棟・担当療法士・注意点など">${esc(v('memo'))}</textarea></div>
+    <div class="err" id="f-err"></div>
+    <button class="btn primary full" onclick="submitForm(${isEdit?`'${pid}'`:'null'})">${isEdit?'保存する':'登録する'}</button>`;
+  if(!isEdit) dxChanged();
+  go('form');
+}
+function dxChanged(){
+  const dx = document.getElementById('f-dx').value;
+  document.getElementById('f-max').value = DX_PRESET[dx] || 90;
+}
+function readNum(id, min, max){
+  const v = Number(document.getElementById(id).value);
+  if(!Number.isFinite(v) || v < min || v > max) return null;
+  return v;
+}
+function submitForm(pid){
+  const id = document.getElementById('f-id').value.trim();
+  const motor = readNum('f-motor',13,91), cog = readNum('f-cog',5,35);
+  const walk = readNum('f-walk',1,7), toilet = readNum('f-toilet',1,7);
+  const admit = document.getElementById('f-admit').value;
+  const errEl = document.getElementById('f-err');
+  const errs = [];
+  if(!id) errs.push('管理IDを入力してください。');
+  if(!admit) errs.push('入棟日を入力してください。');
+  if(motor===null) errs.push('運動FIM合計は13〜91で入力してください。');
+  if(cog===null) errs.push('認知FIM合計は5〜35で入力してください。');
+  if(walk===null || toilet===null) errs.push('移動・トイレ動作は1〜7で入力してください。');
+  if(motor!==null && walk!==null && toilet!==null && walk+toilet > motor - 11) errs.push('移動＋トイレ動作が運動合計と整合しません（他11項目は各1点以上）。');
+  if(errs.length){ errEl.textContent = errs.join(' '); errEl.classList.add('show'); return; }
+  errEl.classList.remove('show');
+  if(pid){
+    const p = findP(pid);
+    Object.assign(p, {id, dx:document.getElementById('f-dx').value, maxDays:+document.getElementById('f-max').value, admitDate:admit, memo:document.getElementById('f-memo').value.trim()});
+    p.fimIn = {motor, cog, walk, toilet};
+    save(); toast('保存しました'); openDetail(pid);
+  }else{
+    db.patients.push({pid:uid(), id, dx:document.getElementById('f-dx').value, maxDays:+document.getElementById('f-max').value,
+      admitDate:admit, fimIn:{motor,cog,walk,toilet}, updates:[], status:'active', excluded:false, memo:document.getElementById('f-memo').value.trim(), createdAt:today()});
+    save(); toast('登録しました'); go('home');
+  }
+}
+
+/* ================= FIM update / discharge ================= */
+function openEvent(pid, kind){
+  const p = findP(pid);
+  const cur = latestFim(p);
+  const isDis = kind==='discharge';
+  document.getElementById('event-body').innerHTML = `
+    <button class="backrow" onclick="openDetail('${pid}')">‹ ${esc(p.id)}</button>
+    <div class="apphead" style="padding-top:0"><h2>${isDis?'退院の確定':'FIMの更新'}</h2></div>
+    ${isDis?`<div class="panel" style="background:var(--accent-soft);border-color:var(--accent-soft)"><div class="panelnote" style="margin-top:0;color:var(--accent-deep)">退院時のFIMで実績指数を確定し、症例記録に保存します。確定後も取り消し・修正はできます。</div></div>`:''}
+    <div class="field"><label>${isDis?'退院日':'評価日'}</label><input type="date" id="e-date" value="${today()}"></div>
+    <div class="field"><label>${isDis?'退院時':''} 運動FIM 合計 <small>13–91・前回 ${cur.motor}</small></label>
+      <input type="number" id="e-motor" inputmode="numeric" min="13" max="91" value="${cur.motor}"></div>
+    <div class="frow">
+      <div class="field"><label>うち 移動 <small>前回 ${cur.walk}</small></label><input type="number" id="e-walk" inputmode="numeric" min="1" max="7" value="${cur.walk}"></div>
+      <div class="field"><label>うち トイレ動作 <small>前回 ${cur.toilet}</small></label><input type="number" id="e-toilet" inputmode="numeric" min="1" max="7" value="${cur.toilet}"></div>
+    </div>
+    <div class="err" id="e-err"></div>
+    <button class="btn primary full" onclick="submitEvent('${pid}','${kind}')">${isDis?'実績指数を確定する':'更新を保存'}</button>`;
+  go('event');
+}
+function submitEvent(pid, kind){
+  const p = findP(pid);
+  const date = document.getElementById('e-date').value;
+  const motor = readNum('e-motor',13,91), walk = readNum('e-walk',1,7), toilet = readNum('e-toilet',1,7);
+  const errEl = document.getElementById('e-err');
+  const errs = [];
+  if(!date) errs.push('日付を入力してください。');
+  if(motor===null||walk===null||toilet===null) errs.push('FIMの値を確認してください。');
+  if(date && date < p.admitDate) errs.push('入棟日より前の日付です。');
+  if(errs.length){ errEl.textContent = errs.join(' '); errEl.classList.add('show'); return; }
+  if(kind==='discharge'){
+    p.status = 'discharged';
+    p.dis = {date, motor, walk, toilet};
+    save();
+    const r = indexNow(p);
+    toast(`確定：実績指数 ${r.idx.toFixed(1)}`);
+    openDetail(pid);
+  }else{
+    p.updates = p.updates || [];
+    p.updates.push({date, motor, walk, toilet});
+    p.updates.sort((a,b)=>a.date<b.date?-1:1);
+    save(); toast('FIMを更新しました'); openDetail(pid);
+  }
+}
+function undoDischarge(pid){
+  dlgOpen('退院を取り消す', '症例記録から在棟中に戻します。退院時FIMの入力内容は破棄されます。', ()=>{
+    const p = findP(pid); p.status='active'; delete p.dis; save(); toast('在棟中に戻しました'); openDetail(pid);
+  });
+}
+function confirmDelete(pid){
+  const p = findP(pid);
+  dlgOpen('症例を削除', `${p.id} のデータを完全に削除します。この操作は取り消せません。`, ()=>{
+    db.patients = db.patients.filter(q=>q.pid!==pid); save(); toast('削除しました'); go('home');
+  });
+}
+
+/* ================= records ================= */
+function wardAggregate(list){
+  let gains=0, ratios=0, n=0, simple=0;
+  list.forEach(p=>{
+    const r = indexNow(p);
+    if(r.idx===null) return;
+    gains += r.gain; ratios += r.days/p.maxDays; simple += r.idx; n++;
+  });
+  return {n, ward: ratios? gains/ratios : 0, simple: n? simple/n : 0};
+}
+function renderRecords(){
+  const done = db.patients.filter(p=>p.status==='discharged').sort((a,b)=> a.dis.date<b.dis.date?1:-1);
+  document.getElementById('rec-count').textContent = `確定 ${done.length}例`;
+  const el = document.getElementById('rec-body');
+  if(!done.length){
+    el.innerHTML = `<div class="empty">確定した症例はまだありません。<br>患者詳細の「退院を確定」で、実績指数が<br>ここに積み上がっていきます。</div>`;
+    return;
+  }
+  const all = wardAggregate(done);
+  const inc = wardAggregate(done.filter(p=>!p.excluded));
+  const exN = done.filter(p=>p.excluded).length;
+  const base = benchBase();
+  let html = `<div class="strip two">
+    <div class="stat hero"><div class="k">通算指数（全例・病棟式）</div><div class="v">${all.ward.toFixed(1)}</div></div>
+    <div class="stat"><div class="k">除外後（${exN}例除く）</div><div class="v">${inc.n? inc.ward.toFixed(1):'—'}</div></div>
+  </div>
+  <div class="benchnote">単純平均 <b>${all.simple.toFixed(1)}</b> ／ 基準 <b>${base}</b>・通算は Σ利得 ÷ Σ(在棟日数/上限) で算出</div>`;
+  /* group by month */
+  const groups = {};
+  done.forEach(p=>{ const m = p.dis.date.slice(0,7); (groups[m] = groups[m]||[]).push(p); });
+  Object.keys(groups).sort().reverse().forEach(m=>{
+    const list = groups[m];
+    const g = wardAggregate(list);
+    const [y,mo] = m.split('-');
+    html += `<div class="avgline"><span class="t">${y}年${+mo}月 退院（${list.length}例）</span><span class="a">月間 ${g.ward.toFixed(1)}</span></div>`;
+    html += list.map(p=>{
+      const r = indexNow(p);
+      const bonusTxt = r.bonus.total ? `（${[r.bonus.walk?'移動':null, r.bonus.toilet?'トイレ':null].filter(Boolean).join('・')}加点）` : '';
+      return `<button class="rrow" onclick="openDetail('${p.pid}')">
+        <span class="rid">${esc(p.id)}</span>
+        <span class="rmeta">${esc(p.dx)} ／ 在棟${r.days}日 ／ 利得${r.gain>=0?'+':''}${r.gain}${bonusTxt}${p.excluded?' ／ 除外扱い':''}</span>
+        <span class="ridx ${r.idx<base?'low':''}">${r.idx.toFixed(1)}</span></button>`;
+    }).join('');
+  });
+  el.innerHTML = html;
+}
+
+/* ================= calculator ================= */
+function toggleSw(el){ el.classList.toggle('on'); el.setAttribute('aria-checked', el.classList.contains('on')); calc(); }
+function toggleCalcBreakdown(){
+  if(event.target.closest('input,select')) return;
+  const b = document.getElementById('c-breakdown');
+  b.classList.toggle('open');
+  document.getElementById('c-tapnote').textContent = b.classList.contains('open') ? 'タップで閉じる' : 'タップで計算の中身をみる';
+}
+function calc(){
+  const fin = Number(document.getElementById('c-in').value);
+  const fout = Number(document.getElementById('c-out').value);
+  const days = Number(document.getElementById('c-days').value);
+  const max = Number(document.getElementById('c-max').value);
+  const bonus = (document.getElementById('sw-walk').classList.contains('on')?1:0)
+              + (document.getElementById('sw-toilet').classList.contains('on')?1:0);
+  const base = benchBase();
+  document.querySelector('#c-bench').firstChild.textContent = `基準${base} `;
+  if(!Number.isFinite(fin)||!Number.isFinite(fout)||!days||!max){
+    document.getElementById('c-result').textContent='–';
+    document.getElementById('c-gain').textContent='–';
+    document.getElementById('c-diff').textContent='–';
+    document.getElementById('c-breakdown').innerHTML='';
+    return;
+  }
+  const gain = (fout-fin)+bonus;
+  const idx = calcIndex(gain, days, max);
+  document.getElementById('c-gain').textContent = gain;
+  document.getElementById('c-result').textContent = idx.toFixed(1);
+  const d = idx - base;
+  document.getElementById('c-diff').textContent = (d>=0?'+':'')+d.toFixed(1);
+  document.getElementById('c-breakdown').innerHTML = bdHTML(fin, fout, bonus, days, max);
+}
+
+/* ================= settings / data ================= */
+function saveSettings(){
+  db.settings.nyuin = document.getElementById('set-nyuin').value;
+  save(); toast('基準値を変更しました'); calc();
+}
+function exportJSON(){
+  const blob = new Blob([JSON.stringify(db, null, 1)], {type:'application/json'});
+  downloadBlob(blob, `jisseki-navi-backup-${today()}.json`);
+  toast('バックアップを書き出しました');
+}
+function importJSON(input){
+  const file = input.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const d = JSON.parse(reader.result);
+      if(!d || !Array.isArray(d.patients)) throw new Error('bad');
+      dlgOpen('バックアップを読み込む', `${d.patients.length}件の患者データで現在のデータを置き換えます。よろしいですか。`, ()=>{
+        db = d; db.settings = db.settings||{nyuin:'1'}; save(); toast('読み込みました'); go('home');
+      });
+    }catch(e){ toast('ファイルを読み込めませんでした'); }
+    input.value='';
+  };
+  reader.readAsText(file);
+}
+function exportCSV(){
+  const done = db.patients.filter(p=>p.status==='discharged');
+  if(!done.length){ toast('確定した症例がありません'); return; }
+  const rows = [['退院月','疾患区分','在棟日数','算定上限','入棟時運動FIM','退院時運動FIM','入棟時認知FIM','加点','FIM利得','実績指数','除外扱い']];
+  done.forEach(p=>{
+    const r = indexNow(p);
+    rows.push([p.dis.date.slice(0,7), p.dx, r.days, p.maxDays, p.fimIn.motor, r.cur.motor, p.fimIn.cog, r.bonus.total, r.gain, r.idx.toFixed(2), p.excluded?'除外':'']);
+  });
+  const csv = '\uFEFF' + rows.map(r=>r.join(',')).join('\r\n');
+  downloadBlob(new Blob([csv],{type:'text/csv'}), `jisseki-navi-records-${today()}.csv`);
+  toast('CSVを書き出しました（ID非含有）');
+}
+function downloadBlob(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function confirmWipe(){
+  dlgOpen('すべてのデータを削除', '患者・記録・設定をすべて削除します。この操作は取り消せません。', ()=>{
+    localStorage.removeItem(STORE_KEY); db = load(); toast('削除しました'); go('home');
+  });
+}
+
+/* ================= dialog / toast / util ================= */
+let dlgCb = null;
+function dlgOpen(title, msg, cb){
+  document.getElementById('dlg-title').textContent = title;
+  document.getElementById('dlg-msg').textContent = msg;
+  dlgCb = cb;
+  document.getElementById('dlg').showModal();
+}
+function dlgClose(ok){
+  document.getElementById('dlg').close();
+  if(ok && dlgCb) dlgCb();
+  dlgCb = null;
+}
+let toastTimer = null;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ================= boot ================= */
+['c-in','c-out','c-days','c-max'].forEach(id=>document.getElementById(id).addEventListener('input', calc));
+document.getElementById('set-nyuin').value = db.settings.nyuin||'1';
+calc();
+go('home');
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>
